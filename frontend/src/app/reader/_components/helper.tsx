@@ -7,7 +7,6 @@ import { useShallow } from 'zustand/react/shallow';
 import type { BookData } from '@/lib/book';
 import { request } from '@/lib/request';
 import { useReader } from '../_hooks/use-reader';
-import { debounce } from '../_utils/utils';
 
 interface ChapterResponse {
   status: string;
@@ -215,13 +214,14 @@ function usePrefetchChapter({
   }, [bookId, path, flattenChapters]);
 }
 
-function saveBookProgress(bookId: string, bookmark: string, progress: number) {
+function saveBookProgress(bookId: string, bookmark: string, progress: number, keepalive = false) {
   return request(
     `/api/books/${bookId}/progress`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ bookmark, progress }),
+      keepalive,
     },
     { silent: true },
   ).catch((err) => {
@@ -258,32 +258,30 @@ function useBookProgress({
   useEffect(() => {
     if (!bookId || !path || progress === null) return;
 
-    const saveSentence = debounce((sentenceId: string) => {
-      const bookmark: BookBookmark = { active_chapter: path, start_sId: sentenceId };
-      void saveBookProgress(bookId, JSON.stringify(bookmark), progress);
-    }, 2000);
-
     let lastSentenceId: string | null = null;
+    const saveSentence = () => {
+      if (!lastSentenceId) return;
+      const bookmark: BookBookmark = { active_chapter: path, start_sId: lastSentenceId };
+      // pagehide 和组件卸载可能先后触发，同一个位置只提交一次。
+      lastSentenceId = null;
+      void saveBookProgress(bookId, JSON.stringify(bookmark), progress, true);
+    };
+
     const unsubscribe = store.subscribe((state, previous) => {
-      if (state.mode !== 'book' || state.path !== path || state.isContentLoading) {
-        saveSentence.cancel();
-        lastSentenceId = null;
-        return;
-      }
+      if (state.mode !== 'book' || state.path !== path || state.isContentLoading) return;
 
       // 点击或朗读更新正文句子，滚动更新摘要锚点。只使用本次变化的 ID，避免被旧高亮覆盖。
       const speechId = state.speechSentenceId !== previous.speechSentenceId ? state.speechSentenceId : null;
       const summaryId = state.summarySentenceId !== previous.summarySentenceId ? state.summarySentenceId : null;
       const sentenceId = speechId ?? summaryId;
-      if (!sentenceId || sentenceId === lastSentenceId) return;
-
-      lastSentenceId = sentenceId;
-      saveSentence(sentenceId);
+      if (sentenceId) lastSentenceId = sentenceId;
     });
+    window.addEventListener('pagehide', saveSentence);
 
     return () => {
       unsubscribe();
-      saveSentence.cancel();
+      window.removeEventListener('pagehide', saveSentence);
+      saveSentence();
     };
   }, [bookId, path, progress, store]);
 }
