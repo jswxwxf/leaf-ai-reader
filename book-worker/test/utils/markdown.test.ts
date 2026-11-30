@@ -22,6 +22,24 @@ it('keeps escaped generic types together when importing Markdown', () => {
   ]);
 });
 
+it('applies unscoped replacements to Markdown inline code and link text', () => {
+  const { content } = processMarkdownArticle([
+    'MD:',
+    'Swift bridges `Array` to `NSArray` when needed.',
+    '',
+    'See [Bridging Between Array and NSArray](https://developer.apple.com/documentation/swift/array).',
+    '',
+    '```swift',
+    'let value: NSArray',
+    '```',
+  ].join('\n'), 'Swift');
+  const { document } = parseHTML(content);
+
+  expect(document.querySelectorAll('p')[0]?.textContent).toContain('NS Array');
+  expect(document.querySelectorAll('p')[1]?.textContent).toContain('Bridging Between Array and NS Array.');
+  expect(document.querySelector('pre code')?.textContent).toContain('let value: NSArray');
+});
+
 describe('stripMarkdownPrefix', () => {
   it('removes an ASCII MD prefix at the start of the source', () => {
     expect(stripMarkdownPrefix('MD:\n# 我的文章')).toBe('# 我的文章');

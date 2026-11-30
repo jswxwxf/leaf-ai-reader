@@ -1,6 +1,13 @@
 import { parseHTML } from 'linkedom';
 import createDOMPurify from 'dompurify';
 import { createSentenceWrapper, escapeHtmlText } from './sentence';
+import { replaceText, type TextReplacement } from '../replacements';
+
+interface CleanHtmlOptions {
+  bookId?: string;
+  path?: string;
+  textReplacements?: readonly TextReplacement[];
+}
 
 // 初始化 DOMPurify 实例
 const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
@@ -10,7 +17,7 @@ const DOMPurify = createDOMPurify(window as any);
  * 通用的 HTML 清理与数字化（分句）工具
  * 使用 id="s-N" 和 class="sentence" 以保持与现有流程兼容
  */
-export function cleanHtml(container: any, options?: { bookId?: string, path?: string }): string {
+export function cleanHtml(container: any, options?: CleanHtmlOptions): string {
   const sentenceWrapper = createSentenceWrapper();
 
   // 1. Pre-pass (DOM 级规范化)
@@ -285,13 +292,17 @@ function resolvePath(basePath: string, relativePath: string): string {
 function transformNode(
   node: any,
   sentenceWrapper: (text: string) => string,
-  options?: { bookId?: string, path?: string },
+  options?: CleanHtmlOptions,
   skipSplitting: boolean = false
 ): string {
   if (node.nodeType === 3) {
-    const text = node.textContent || "";
+    let text: string = node.textContent || "";
     if (!text.trim()) return "";
     if (/^\s+$/.test(text) && text.includes('\n')) return " ";
+
+    if (options?.textReplacements?.length && !node.parentElement?.closest('pre')) {
+      text = replaceText(text, options.textReplacements);
+    }
 
     // 如果处于分句豁免区（如在 sup 内部），则不进行分句，直接输出文本
     if (skipSplitting) {

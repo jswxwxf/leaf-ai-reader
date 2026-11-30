@@ -1,6 +1,7 @@
 import { parseHTML } from 'linkedom';
 import { extract as wechatExtract } from './crawlers/wechat';
 import { cleanHtml } from './utils/html';
+import { getTextReplacements } from './replacements';
 
 /**
  * 爬虫解析结果接口
@@ -67,6 +68,7 @@ export async function crawlArticle(url: string): Promise<CrawlResult> {
 	const { document } = parseHTML(html);
 
 	const urlObj = new URL(url);
+	const textReplacements = getTextReplacements(urlObj);
 	const isWechat = urlObj.hostname.includes("mp.weixin.qq.com") || !!document.getElementById("js_content");
 
 	let title = "";
@@ -85,7 +87,7 @@ export async function crawlArticle(url: string): Promise<CrawlResult> {
 
 	if (isWechat) {
 		// 微信特化逻辑
-		const result = wechatExtract(document, html);
+		const result = wechatExtract(document, html, textReplacements);
 		if (result) {
 			title = result.title || title;
 			content = result.content;
@@ -121,7 +123,7 @@ export async function crawlArticle(url: string): Promise<CrawlResult> {
 		}
 
 		// 使用通用的 cleanHtml 进行清洗和数字化（分句）
-		content = cleanHtml(contentElement);
+		content = cleanHtml(contentElement, { textReplacements });
 	}
 
 	if (!content || content.trim().length < 50) {

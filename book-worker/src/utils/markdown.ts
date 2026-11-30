@@ -2,6 +2,7 @@ import { parseHTML } from 'linkedom';
 import createDOMPurify from 'dompurify';
 import { marked, type Token, type Tokens } from 'marked';
 import { createSentenceWrapper } from './sentence';
+import { getTextReplacements, replaceText, type TextReplacement } from '../replacements';
 
 const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
 const DOMPurify = createDOMPurify(window as any);
@@ -25,7 +26,7 @@ export function processMarkdownArticle(
   const title = extractMarkdownTitle(tokens, fallbackTitle);
   const compiledHtml = compileMarkdown(tokens);
   const sanitizedHtml = sanitizeMarkdownHtml(compiledHtml);
-  const content = splitMarkdownSentences(sanitizedHtml);
+  const content = splitMarkdownSentences(sanitizedHtml, getTextReplacements());
 
   return { title, content };
 }
@@ -161,7 +162,7 @@ export function sanitizeMarkdownHtml(html: string): string {
  * 仅处理 p、h1-h6、li、blockquote 内的普通文本节点；代码、表格、图片及
  * 已有 sentence span 不参与分句，以保留它们的原始结构。
  */
-export function splitMarkdownSentences(html: string): string {
+export function splitMarkdownSentences(html: string, textReplacements: readonly TextReplacement[] = []): string {
   const { document } = parseHTML(`<!DOCTYPE html><html><body>${html}</body></html>`);
   // HTML 实体可能被解析成独立文本节点，分句前先合并相邻文本。
   document.body.normalize();
@@ -192,7 +193,7 @@ export function splitMarkdownSentences(html: string): string {
     collectTextNodes(block);
 
     textNodes.forEach((textNode) => {
-      const sentenceHtml = sentenceWrapper(textNode.textContent || '');
+      const sentenceHtml = sentenceWrapper(replaceText(textNode.textContent || '', textReplacements));
       if (!sentenceHtml) return;
 
       const { document: fragmentDocument } = parseHTML(

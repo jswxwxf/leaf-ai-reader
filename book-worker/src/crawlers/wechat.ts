@@ -1,10 +1,11 @@
 import { parseHTML } from 'linkedom';
 import { cleanHtml } from '../utils/html';
+import type { TextReplacement } from '../replacements';
 
 /**
  * 微信公众号文章解析器
  */
-export function extract(document: any, rawHtml?: string) {
+export function extract(document: any, rawHtml?: string, textReplacements?: readonly TextReplacement[]) {
   // 1. 提取标题
   const title = document.getElementById("activity-name")?.textContent?.trim() ||
     document.querySelector('meta[property="og:title"]')?.getAttribute('content') ||
@@ -26,7 +27,7 @@ export function extract(document: any, rawHtml?: string) {
   if (!jsContent) return null;
 
   // 3. 执行清洗（封装在 utils/html.ts 中，包含分句逻辑）
-  const cleanContent = cleanHtml(jsContent);
+  const cleanContent = cleanHtml(jsContent, { textReplacements });
 
   return {
     title,

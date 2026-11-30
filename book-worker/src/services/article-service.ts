@@ -1,5 +1,6 @@
 import { parseHTML } from 'linkedom';
 import { crawlArticle } from "../article";
+import { getTextReplacements } from '../replacements';
 import { cleanHtml } from "../utils/html";
 import { processMarkdownArticle } from '../utils/markdown';
 
@@ -88,7 +89,7 @@ async function processPlainTextArticle(
     .join('\n');
 
   const { document } = parseHTML(`<!DOCTYPE html><html><body>${simulatedBody}</body></html>`);
-  const content = cleanHtml(document.body);
+  const content = cleanHtml(document.body, { textReplacements: getTextReplacements() });
 
   console.log(`[Worker] Digitization complete, final HTML length: ${content.length}`);
 
