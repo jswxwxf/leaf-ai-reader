@@ -4,6 +4,22 @@ const englishAbbreviation = /(?:\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc)\.|(?:\b[
 const afterEnglishPeriod = /^[.!?]*[”’"')\]}]*(?:\s|$)/;
 const englishPeriodEnding = /\.[”’"')\]}]*$/;
 
+function codeOperatorLength(text: string, index: number): number {
+	const char = text[index];
+	const next = text[index + 1];
+	const afterNext = text[index + 2] ?? '';
+
+	if (char === '!' && next === '=') return 1;
+	if (char === '?' && next === '?' && afterNext === '=') return 3;
+
+	// 可选链和非空断言必须紧接在操作数后面。
+	if (!/[\w$)\]]/.test(text[index - 1] ?? '')) return 0;
+	if (char === '?' && next === '.' && /[A-Za-z_$[(]/.test(afterNext)) return 2;
+	if (char === '!' && next === '.' && /[A-Za-z_$]/.test(afterNext)) return 2;
+	if (char === '!' && next === '[') return 1;
+	return 0;
+}
+
 /**
  * 将文本拆分为句子
  */
@@ -37,12 +53,19 @@ export function splitSentences(text: string): string[] {
 
 		// 检查是否遇到结束标点
 		if (terminators.includes(char)) {
+			const operatorLength = codeOperatorLength(text, i);
+			if (operatorLength) {
+				current += text.slice(i + 1, i + operatorLength);
+				i += operatorLength - 1;
+				continue;
+			}
 			if (char === '.' && (
 				!afterEnglishPeriod.test(text.slice(i + 1)) || englishAbbreviation.test(current)
 			)) continue;
 
 			// 1. 尽可能多地吞掉连续的终结符 (如 …… 或 !!!)
-			while (i + 1 < text.length && terminators.includes(text[i + 1])) {
+			while (i + 1 < text.length && terminators.includes(text[i + 1])
+				&& !codeOperatorLength(text, i + 1)) {
 				const nextChar = text[++i];
 				current += nextChar;
 				// 即使是终结符，如果是括号，也要更新深度（虽然罕见）
@@ -97,6 +120,10 @@ export function splitSentences(text: string): string[] {
 	return sentences.filter(Boolean);
 }
 
+export function escapeHtmlText(text: string): string {
+	return text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+}
+
 /**
  * 创建连续编号的 sentence span 注入器。
  *
@@ -113,7 +140,7 @@ export function createSentenceWrapper(initialSentenceId: number = 0) {
 				offset = text.indexOf(sentence, offset) + sentence.length;
 				const separator = index < sentences.length - 1 && englishPeriodEnding.test(sentence)
 					&& /\s/.test(text.charAt(offset)) ? ' ' : '';
-				return `<span class="sentence" id="s-${++sentenceId}">${sentence}</span>${separator}`;
+				return `<span class="sentence" id="s-${++sentenceId}">${escapeHtmlText(sentence)}</span>${separator}`;
 			})
 			.join('');
 	};

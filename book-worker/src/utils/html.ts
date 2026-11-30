@@ -1,6 +1,6 @@
 import { parseHTML } from 'linkedom';
 import createDOMPurify from 'dompurify';
-import { createSentenceWrapper } from './sentence';
+import { createSentenceWrapper, escapeHtmlText } from './sentence';
 
 // 初始化 DOMPurify 实例
 const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
@@ -295,7 +295,7 @@ function transformNode(
 
     // 如果处于分句豁免区（如在 sup 内部），则不进行分句，直接输出文本
     if (skipSplitting) {
-      return text;
+      return escapeHtmlText(text);
     }
 
     return sentenceWrapper(text);

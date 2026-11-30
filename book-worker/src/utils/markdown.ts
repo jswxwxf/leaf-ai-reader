@@ -163,6 +163,8 @@ export function sanitizeMarkdownHtml(html: string): string {
  */
 export function splitMarkdownSentences(html: string): string {
   const { document } = parseHTML(`<!DOCTYPE html><html><body>${html}</body></html>`);
+  // HTML 实体可能被解析成独立文本节点，分句前先合并相邻文本。
+  document.body.normalize();
   // 使用共享的 createSentenceWrapper()，继续复用原有分句规则。
   const sentenceWrapper = createSentenceWrapper();
   // 仅对 p、h1–h6、li、blockquote 的普通文本节点注入连续 s-N sentence span。

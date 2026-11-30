@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { marked } from 'marked';
+import { parseHTML } from 'linkedom';
 import {
   extractMarkdownTitle,
+  processMarkdownArticle,
   sanitizeMarkdownHtml,
   splitMarkdownSentences,
   stripMarkdownPrefix,
 } from '../../src/utils/markdown';
+
+it('keeps escaped generic types together when importing Markdown', () => {
+  const { content } = processMarkdownArticle(
+    'MD: Use Array\\<Element> in Swift. Continue.',
+    'Swift',
+  );
+  const { document } = parseHTML(content);
+
+  expect(Array.from(document.querySelectorAll('.sentence'), node => node.textContent)).toEqual([
+    'Use Array<Element> in Swift.',
+    'Continue.',
+  ]);
+});
 
 describe('stripMarkdownPrefix', () => {
   it('removes an ASCII MD prefix at the start of the source', () => {

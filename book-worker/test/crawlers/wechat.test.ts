@@ -66,6 +66,21 @@ describe('WeChat Sentence Splitting', () => {
 });
 
 describe('WeChat Crawler cleanHtml', () => {
+    it('preserves generic types and comparison operators as visible text', () => {
+        const { document } = parseHTML(
+            '<div><p>Use Array&lt;T&gt; when count &lt;= limit &amp;&amp; count &gt;= zero. Continue.</p>'
+            + '<p><code>Array&lt;T&gt;</code> works.</p></div>'
+        );
+        const cleaned = cleanHtml(document.querySelector('div'));
+        const parsed = parseHTML(cleaned).document;
+
+        expect(Array.from(parsed.querySelectorAll('p:first-child .sentence'), node => node.textContent)).toEqual([
+            'Use Array<T> when count <= limit && count >= zero.',
+            'Continue.',
+        ]);
+        expect(parsed.querySelector('.sentence code')?.textContent).toBe('Array<T>');
+    });
+
     it('应该清洗嵌套 span 和 b 标签中的电影介绍片段，并打印结果', () => {
         const inputHtml = `
             <div id="js_content">

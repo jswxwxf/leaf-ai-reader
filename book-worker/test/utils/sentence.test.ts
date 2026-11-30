@@ -10,6 +10,27 @@ describe('splitSentences', () => {
       'She smiled.',
     ]);
   });
+
+  it('keeps inequality operators inside sentences and splits ordinary exclamations', () => {
+    expect(splitSentences('Check a!=b and count !== limit. Ready?! Continue!')).toEqual([
+      'Check a!=b and count !== limit.',
+      'Ready?!',
+      'Continue!',
+    ]);
+  });
+
+  it.each(['user?.name', 'items?.[0]', 'fn?.()', 'user!.name', 'items![0]', 'value ??= fallback'])(
+    'keeps %s inside an English sentence',
+    expression => {
+      expect(splitSentences(`Use ${expression}. Really?? Yes! [Next step.] Continue.`)).toEqual([
+        `Use ${expression}.`,
+        'Really??',
+        'Yes!',
+        '[Next step.]',
+        'Continue.',
+      ]);
+    },
+  );
 });
 
 describe('createSentenceWrapper', () => {
