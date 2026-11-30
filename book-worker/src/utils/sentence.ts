@@ -1,6 +1,7 @@
 import { parseHTML } from 'linkedom';
 
-const englishAbbreviation = /(?:\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc)\.|(?:\b[A-Za-z]\.){2,}|\b[A-Z]\.)$/i;
+const englishAbbreviation = /(?:\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc)\.|(?:\b[A-Za-z]\.){2,})$/i;
+const englishInitial = /\b[A-Z]\.$/;
 const afterEnglishPeriod = /^[.!?]*[”’"')\]}]*(?:\s|$)/;
 const englishPeriodEnding = /\.[”’"')\]}]*$/;
 
@@ -61,6 +62,7 @@ export function splitSentences(text: string): string[] {
 			}
 			if (char === '.' && (
 				!afterEnglishPeriod.test(text.slice(i + 1)) || englishAbbreviation.test(current)
+				|| englishInitial.test(current)
 			)) continue;
 
 			// 1. 尽可能多地吞掉连续的终结符 (如 …… 或 !!!)

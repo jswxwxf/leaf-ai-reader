@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createSentenceWrapper, splitSentences } from '../../src/utils/sentence';
 
 describe('splitSentences', () => {
+  it('splits after lowercase variables while preserving initials and abbreviations', () => {
+    expect(splitSentences('All elements are in b. All are contained by a. Set b is disjoint. Ask DR. J. Smith for examples, e.g. sets.')).toEqual([
+      'All elements are in b.',
+      'All are contained by a.',
+      'Set b is disjoint.',
+      'Ask DR. J. Smith for examples, e.g. sets.',
+    ]);
+  });
+
   it('splits English sentences while keeping decimal points, URLs and abbreviations intact', () => {
     expect(splitSentences('Dr. Smith paid 3.14. She visited example.com. “It worked.” She smiled.')).toEqual([
       'Dr. Smith paid 3.14.',

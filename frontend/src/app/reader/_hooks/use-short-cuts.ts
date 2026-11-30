@@ -72,8 +72,15 @@ export function useShortCuts({
         return;
       }
 
-      if (event.code === "Space") {
-        event.preventDefault(); // 防止页面滚动
+      if (
+        event.code === "KeyP" &&
+        event.shiftKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
+        event.preventDefault();
+        if (event.repeat) return;
         if (isPlaying) {
           stop();
         } else {
