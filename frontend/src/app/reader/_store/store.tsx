@@ -27,6 +27,7 @@ export type SpeechLanguage = 'zh-CN' | 'en-US';
 export interface AISummary {
 	summary: string;
 	start_sId: string;
+	depth?: number;
 }
 
 /**

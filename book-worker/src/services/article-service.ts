@@ -2,7 +2,7 @@ import { parseHTML } from 'linkedom';
 import { crawlArticle } from "../article";
 import { getTextReplacements } from '../replacements';
 import { cleanHtml } from "../utils/html";
-import { processMarkdownArticle } from '../utils/markdown';
+import { extractMarkdownSummary, processMarkdownArticle } from '../utils/markdown';
 
 const RAW_AI_PREFIX = /^raw[:：]\s*/i;
 const RAW_AI_SOURCE = "AI 整理文本";
@@ -144,6 +144,10 @@ export async function processArticle(env: Env, userId: string, articleId: string
       console.log(`[Worker] Successfully prepared article: ${parsedArticle.title}`);
     }
 
+    const summaryJson = parsedArticle.source === MARKDOWN_SOURCE
+      ? JSON.stringify(extractMarkdownSummary(parsedArticle.content))
+      : null;
+
     // 3. 将正文 HTML 持久化到 R2
     const contentKey = `articles/${userId}/${articleId}/content.html`;
     await env.LEAF_BOOK_BUCKET.put(contentKey, parsedArticle.content, {
@@ -151,13 +155,13 @@ export async function processArticle(env: Env, userId: string, articleId: string
     });
     console.log(`[Worker] Successfully saved article content to R2: ${contentKey}`);
 
-    // 4. 更新 D1 状态为 ready (初始摘要设为 null，待手动触发)
+    // 4. 保存摘要并更新文章状态为 ready
     await env.LEAF_BOOK_DB.prepare(
       "UPDATE articles SET title = ?, content = ?, summary = ?, source = ?, status = 'ready' WHERE id = ?"
     ).bind(
       parsedArticle.title || article.title,
       contentKey,
-      null,
+      summaryJson,
       parsedArticle.source,
       articleId
     ).run();

@@ -37,6 +37,7 @@ export function toCompactText(html: string): string {
 export interface AISummary {
   summary: string;
   start_sId: string;
+  depth?: number;
 }
 
 export interface AISummaryResponse {

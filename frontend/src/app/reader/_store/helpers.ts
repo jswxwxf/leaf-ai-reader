@@ -1,13 +1,6 @@
 import { type ArticleData } from "@/lib/article";
 import { type BookData } from "@/lib/book";
-
-/**
- * AI 摘要条目接口
- */
-export interface AISummary {
-  summary: string;
-  start_sId: string;
-}
+import type { AISummary } from "./store";
 
 /**
  * 统一解析摘要字符串的工具函数

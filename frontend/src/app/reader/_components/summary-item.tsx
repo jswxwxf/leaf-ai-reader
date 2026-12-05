@@ -16,6 +16,7 @@ interface Props {
  */
 export function SummaryItem({ item, isActive, onClick, onDelete }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const depth = item.depth ?? 0;
 
   useEffect(() => {
     if (isActive && ref.current) {
@@ -50,8 +51,10 @@ export function SummaryItem({ item, isActive, onClick, onDelete }: Props) {
         <span className="absolute inset-[-12px] pointer-fine:hidden" aria-hidden="true" />
       </button>
       <div className="p-3">
-        <p className={`text-sm leading-relaxed transition-colors ${isActive ? "text-primary font-medium" : "opacity-80 font-normal"
-          }`}>
+        <p
+          className={`text-sm leading-relaxed [overflow-wrap:anywhere] transition-colors ${isActive ? "text-primary font-medium" : "opacity-80 font-normal"}`}
+          style={depth > 0 ? { paddingInlineStart: `min(${depth}em, 35%)` } : undefined}
+        >
           {item.summary}
         </p>
       </div>

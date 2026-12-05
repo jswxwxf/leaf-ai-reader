@@ -1,7 +1,8 @@
-import { parseHTML } from 'linkedom';
+import { DOMParser, parseHTML, type HTMLClasses } from 'linkedom';
 import createDOMPurify from 'dompurify';
 import { marked, type Token, type Tokens } from 'marked';
 import { createSentenceWrapper } from './sentence';
+import type { AISummary, AISummaryResponse } from './summary';
 import { getTextReplacements, replaceText, type TextReplacement } from '../replacements';
 
 const { window } = parseHTML('<!DOCTYPE html><html><body></body></html>');
@@ -154,6 +155,81 @@ export function sanitizeMarkdownHtml(html: string): string {
   });
 
   return document.body.innerHTML;
+}
+
+
+const headingSelector = 'h1, h2, h3, h4, h5, h6';
+const summaryHeading = /^(?:摘要|要点|TL\s*;\s*DR)\s*[:：]?$/i;
+const sentenceId = /^s-\d+$/;
+
+type HtmlElement = HTMLClasses.HTMLElement;
+
+function createEntry(block: HtmlElement, depth: number): AISummary | undefined {
+  const entry = block.cloneNode(true) as HtmlElement;
+  // 列表项只取自身文字，子列表单独生成条目。
+  entry.querySelectorAll('ul, ol, pre, table').forEach((element) => element.remove());
+  entry.querySelectorAll('br').forEach((element) => element.replaceWith(' '));
+  const summary = entry.textContent?.replace(/\s+/g, ' ').trim();
+  const anchor = Array.from(entry.querySelectorAll('span.sentence[id]')).find(
+    (sentence) => sentenceId.test(sentence.id) && sentence.textContent?.trim()
+  );
+
+  return summary && anchor ? { summary, start_sId: anchor.id, depth } : undefined;
+}
+
+function listDepth(block: HtmlElement): number {
+  let depth = 0;
+  for (let parent = block.parentElement?.closest('li'); parent; parent = parent.parentElement?.closest('li')) {
+    depth++;
+  }
+  return depth;
+}
+
+/** 从已清洗和分句的 Markdown 正文提取带原文定位的摘要。 */
+export function extractMarkdownSummary(html: string): AISummaryResponse {
+  const document = new DOMParser().parseFromString(
+    `<!DOCTYPE html><html><body>${html}</body></html>`,
+    'text/html'
+  );
+  const blocks: HtmlElement[] = Array.from(document.body.children);
+  const documentTitle = blocks.find((block) => block.matches('h1'));
+  const explicitEntries: AISummary[] = [];
+  const headingEntries: AISummary[] = [];
+  const headingLevels: number[] = [];
+  let summaryLevel: number | undefined;
+
+  for (const block of blocks) {
+    if (block.matches(headingSelector)) {
+      const level = Number(block.tagName.slice(1));
+      if (summaryLevel !== undefined && level <= summaryLevel) summaryLevel = undefined;
+      if (summaryHeading.test(block.textContent?.trim() ?? '')) {
+        summaryLevel = level;
+        continue;
+      }
+      if (block === documentTitle) continue;
+
+      while (headingLevels.length && headingLevels[headingLevels.length - 1] >= level) {
+        headingLevels.pop();
+      }
+      const entry = createEntry(block, headingLevels.length);
+      if (entry) {
+        headingEntries.push(entry);
+        headingLevels.push(level);
+      }
+      continue;
+    }
+
+    if (summaryLevel === undefined) continue;
+    const candidates = block.matches('p') ? [block] : Array.from(block.querySelectorAll('li, p'));
+    for (const candidate of candidates) {
+      // 松散列表中的段落已包含在所属列表项中。
+      if (candidate.matches('p') && candidate.closest('li')) continue;
+      const entry = createEntry(candidate, listDepth(candidate));
+      if (entry) explicitEntries.push(entry);
+    }
+  }
+
+  return { summaries: explicitEntries.length ? explicitEntries : headingEntries };
 }
 
 /**
