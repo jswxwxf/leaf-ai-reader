@@ -1,4 +1,4 @@
-import { parseHTML } from 'linkedom';
+import { rustMacroNames } from './rust-macros';
 
 const englishAbbreviation = /(?:\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc)\.|(?:\b[A-Za-z]\.){2,})$/i;
 const englishInitial = /\b[A-Z]\.$/;
@@ -59,6 +59,10 @@ export function splitSentences(text: string): string[] {
 				current += text.slice(i + 1, i + operatorLength);
 				i += operatorLength - 1;
 				continue;
+			}
+			if (char === '!') {
+				const macroName = /([\p{ID_Continue}]+)!$/u.exec(current)?.[1];
+				if (macroName && rustMacroNames.has(macroName)) continue;
 			}
 			if (char === '.' && (
 				!afterEnglishPeriod.test(text.slice(i + 1)) || englishAbbreviation.test(current)

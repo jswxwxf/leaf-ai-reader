@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { createSentenceWrapper, splitSentences } from '../../src/utils/sentence';
 
 describe('splitSentences', () => {
+  it('keeps configured Rust macro names inside prose sentences', () => {
+    expect(splitSentences('Use println! to print and vec! to build a vector. Try std::dbg!. Done! Try not_println! Continue.')).toEqual([
+      'Use println! to print and vec! to build a vector.',
+      'Try std::dbg!.',
+      'Done!',
+      'Try not_println!',
+      'Continue.',
+    ]);
+  });
+
   it('splits after lowercase variables while preserving initials and abbreviations', () => {
     expect(splitSentences('All elements are in b. All are contained by a. Set b is disjoint. Ask DR. J. Smith for examples, e.g. sets.')).toEqual([
       'All elements are in b.',
