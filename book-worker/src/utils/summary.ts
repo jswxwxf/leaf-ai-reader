@@ -123,7 +123,7 @@ export async function generateSummary(
   geminiApiKey?: string,
   secondaryGeminiKeys: (string | undefined)[] = []
 ): Promise<AISummaryResponse | null> {
-  const summaryLengthRule = "每条 summary 只表达一个核心观点，写成 8–12 字的标题式短语，最多 15 个字符。汉字、字母、数字、标点和空格均计入长度。输出 JSON 前逐条检查，超过 15 个字符就先改写为更短的短语，直到合规。例如将『海外华人长期组织松散且缺乏政治参与意识』压缩为『海外华人组织松散』。原文有显式条目时，每条仍须遵守该上限。";
+  const summaryLengthRule = "每条 summary 只表达一个核心观点，写成标题式短语，最多 8 个字符。汉字、字母、数字、标点和空格均计入长度。输出 JSON 前逐条检查，超过 8 个字符就先改写为更短的短语，直到合规。例如将『海外华人长期组织松散且缺乏政治参与意识』压缩为『海外华人组织松散』。原文有显式条目时，每条仍须遵守该上限。";
 
   const systemPrompt = `你是一个专业的阅读助手。你的任务是为长文章提炼核心脉络。
 
