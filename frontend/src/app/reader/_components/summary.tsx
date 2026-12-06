@@ -10,6 +10,7 @@ import { useSoundEffect } from "../_hooks/use-sound-effect";
 import { useStepGesture } from "../_hooks/use-step-gesture";
 import { useEffect, useRef, useState } from "react";
 import { request } from "@/lib/request";
+import { showToast } from "@/app/global-toasts";
 import { SummaryItem } from "./summary-item";
 
 /**
@@ -188,6 +189,7 @@ export function Summary() {
     summarySentenceId,
     data,
     isContentLoading,
+    contentRef,
     path,
   } = useReaderStore(
     useShallow((state) => ({
@@ -195,6 +197,7 @@ export function Summary() {
       summarySentenceId: state.summarySentenceId,
       data: state.data,
       isContentLoading: state.isContentLoading,
+      contentRef: state.contentRef,
       path: state.path,
     }))
   );
@@ -207,6 +210,22 @@ export function Summary() {
     path,
     disabled: isContentLoading || isSummarizing,
   });
+
+  const copyContent = async () => {
+    const article = contentRef?.current?.querySelector<HTMLElement>("article#leaf-reader-content");
+    const text = article?.innerText.trim();
+    if (!text) {
+      showToast({ type: "error", message: "没有可复制的正文" });
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast({ type: "success", message: "正文已复制" });
+    } catch {
+      showToast({ type: "error", message: "复制失败，请检查浏览器的剪贴板权限" });
+    }
+  };
 
   const handleToggle = () => {
     if (isPlaying) {
@@ -237,6 +256,16 @@ export function Summary() {
         </h2>
         {!isContentLoading && (
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs whitespace-nowrap"
+              onClick={(event) => {
+                event.stopPropagation();
+                void copyContent();
+              }}
+            >
+              全选
+            </button>
             <span className="btn btn-ghost btn-xs btn-circle" aria-hidden="true">
               {!isSummarizing && <Volume2 className="w-4 h-4 opacity-60" />}
             </span>
