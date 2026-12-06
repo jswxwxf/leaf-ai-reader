@@ -7,13 +7,30 @@ import type { SpeechEngine } from "./engine";
 // 调用方会在 getText 之后同步调用 speak，选区需要这一句的 DOM 元素。
 let pendingSentence: HTMLElement | null = null;
 
-/** 用浏览器原生选区选中整句，包括链接和粗体等行内元素。 */
+function skipParenthesis(sentence: HTMLElement, range: Range): void {
+  // 只遍历当前句内的文本节点，包括链接或斜体里的文字。
+  // 跳过纯空白节点，找到第一个非空白字符后就停止遍历。
+  const walker = sentence.ownerDocument.createTreeWalker(sentence, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const start = (node.textContent ?? "").search(/\S/);
+    if (start < 0) continue;
+    if (/[（(]/.test(node.textContent?.[start] ?? "")) {
+      // 只把选区起点移到左括号之后，终点仍在句尾。
+      range.setStart(node, start + 1);
+    }
+    // 找到第一个非空白字符就停止，句中的括号不影响选区。
+    break;
+  }
+}
+
+/** 用浏览器原生选区选中句子，跳过句首的左括号。 */
 function select(sentence: HTMLElement): boolean {
   const selection = sentence.ownerDocument.getSelection();
   if (!selection) return false;
 
   const range = sentence.ownerDocument.createRange();
   range.selectNodeContents(sentence);
+  skipParenthesis(sentence, range);
   selection.removeAllRanges();
   selection.addRange(range);
   return true;
