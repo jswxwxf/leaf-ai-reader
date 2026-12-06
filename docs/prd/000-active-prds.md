@@ -26,5 +26,6 @@
 - [x] **PRD-022: EPUB 句子级续读与句子定位** ([022-epub-summary-bookmark.md](./022-epub-summary-bookmark.md)) — 已完成
 - [x] **PRD-023: 英文语音朗读** ([023-english-tts.md](./023-english-tts.md)) — 已完成首版
 - [ ] **PRD-024: Markdown 结构化摘要** ([024-markdown-structural-summary.md](./024-markdown-structural-summary.md)) — 已实现，待浏览器验收
+- [ ] **PRD-025: AI 地图示意图片** ([025-ai-map-image.md](./025-ai-map-image.md)) — 待实现
 ---
 *注：本文件由 Agent 动态维护，详细任务请点击 PRD 查看。*
