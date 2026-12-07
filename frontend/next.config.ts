@@ -7,6 +7,7 @@ initOpenNextCloudflareForDev();
 
 const nextConfig: NextConfig = {
 	experimental: {
+		proxyClientMaxBodySize: '50mb',
 		serverActions: {
 			allowedOrigins: ['leaf-ai-reader.protected.app'],
 		},
