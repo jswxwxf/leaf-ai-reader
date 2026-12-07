@@ -2,12 +2,37 @@ import { describe, expect, it } from 'vitest';
 import { marked } from 'marked';
 import { parseHTML } from 'linkedom';
 import {
+  extractMarkdownSummary,
   extractMarkdownTitle,
   processMarkdownArticle,
   sanitizeMarkdownHtml,
   splitMarkdownSentences,
   stripMarkdownPrefix,
 } from '../../src/utils/markdown';
+
+it('resolves Markdown images and keeps unresolved placeholders out of sentences and summaries', () => {
+  const { content } = processMarkdownArticle(`MD:
+# 示例
+## 要点 ![](/missing-heading.png)
+
+开始。![<示意图>](/missing.png)结束。
+
+![](/latest/images/org.swift.tspl/chessBoard@2x.png)
+`, '临时标题');
+  const { document } = parseHTML(content);
+  const placeholder = document.querySelector('p .markdown-image-placeholder');
+
+  expect(placeholder?.textContent).toBe('🖼 图片地址无法解析（<示意图>）');
+  expect(placeholder?.previousElementSibling?.id).toBe('s-3');
+  expect(placeholder?.nextElementSibling?.id).toBe('s-4');
+  expect(placeholder?.querySelector('.sentence')).toBeNull();
+  expect(document.querySelector('img')?.getAttribute('src')).toBe(
+    'https://docs.swift.org/latest/images/org.swift.tspl/chessBoard@2x.png',
+  );
+  expect(extractMarkdownSummary(content).summaries).toEqual([
+    { summary: '开始。结束。', start_sId: 's-3', depth: 0 },
+  ]);
+});
 
 it('keeps escaped generic types together when importing Markdown', () => {
   const { content } = processMarkdownArticle(
@@ -125,7 +150,7 @@ describe('sanitizeMarkdownHtml', () => {
     expect(sanitized).not.toContain('<input');
   });
 
-  it('removes images that do not use absolute http(s) URLs', () => {
+  it('replaces unresolvable images with visible placeholders', () => {
     const sanitized = sanitizeMarkdownHtml(`
       <img src="https://example.com/safe.png">
       <img src="/relative.png">
@@ -135,6 +160,7 @@ describe('sanitizeMarkdownHtml', () => {
     `);
 
     expect(sanitized).toContain('src="https://example.com/safe.png"');
+    expect(sanitized.match(/🖼 图片地址无法解析/g)).toHaveLength(4);
     expect(sanitized).not.toContain('relative.png');
     expect(sanitized).not.toContain('data:image');
     expect(sanitized).not.toContain('javascript:');

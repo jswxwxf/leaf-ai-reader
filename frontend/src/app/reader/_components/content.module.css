@@ -40,8 +40,19 @@
   vertical-align: middle;
 }
 
-.reader_content :global(img[data-reader-image="block"]:not([data-loaded="true"])) {
-  min-height: 200px;
+.reader_content :global(img[data-image-load-state="failed"]) {
+  display: none;
+}
+
+.image_status {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
 }
 
 /* OCR 按钮容器与样式 (PRD-015) */

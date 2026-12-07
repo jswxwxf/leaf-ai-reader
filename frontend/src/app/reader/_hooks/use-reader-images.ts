@@ -122,21 +122,41 @@ const createOCRButton = (img: HTMLImageElement) => {
   return btn;
 };
 
-// 给图片记录加载状态，供样式层区分加载中与已完成的图片。
 const markImageLoadState = (img: HTMLImageElement) => {
-  if (img.dataset.loaded === 'true') return;
+  if (img.dataset.imageLoadState) return;
 
-  if (img.complete) {
-    img.dataset.loaded = 'true';
+  const status = document.createElement('span');
+  status.className = styles.image_status;
+  status.setAttribute('role', 'status');
+  status.textContent = '图片加载中…';
+
+  const settle = () => {
+    img.removeEventListener('load', settle);
+    img.removeEventListener('error', settle);
+    if (img.naturalWidth > 0) {
+      img.dataset.imageLoadState = 'loaded';
+      status.remove();
+      return;
+    }
+
+    img.dataset.imageLoadState = 'failed';
+    const alt = img.alt.trim();
+    status.textContent = alt ? `图片加载失败（${alt}）` : '图片加载失败';
+  };
+
+  img.dataset.imageLoadState = 'loading';
+  if (img.complete && img.naturalWidth > 0) {
+    settle();
     return;
   }
 
-  const markLoaded = () => {
-    img.dataset.loaded = 'true';
-  };
-
-  img.addEventListener('load', markLoaded, { once: true });
-  img.addEventListener('error', markLoaded, { once: true });
+  img.parentNode?.insertBefore(status, img.nextSibling);
+  if (img.complete) {
+    settle();
+  } else {
+    img.addEventListener('load', settle);
+    img.addEventListener('error', settle);
+  }
 };
 
 const isLargeReadableImage = (img: HTMLImageElement) =>
@@ -159,8 +179,6 @@ const decorateAfterLoad = (img: HTMLImageElement) => {
 };
 
 const decorateImage = (img: HTMLImageElement) => {
-  markImageLoadState(img);
-
   // 已经包过 OCR 容器的图片不重复处理。
   if (img.parentElement?.classList.contains(styles.image_wrapper)) return;
 
@@ -196,11 +214,12 @@ export function useReaderImages(
   useEffect(() => {
     const container = contentRef.current;
     if (!container) return;
-    if (options.canUseOcr === false) return;
-
     const decorateImages = () => {
       const images = container.querySelectorAll('img');
-      images.forEach(decorateImage);
+      images.forEach((img) => {
+        markImageLoadState(img);
+        if (options.canUseOcr !== false) decorateImage(img);
+      });
     };
 
     decorateImages();

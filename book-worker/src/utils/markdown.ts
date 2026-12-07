@@ -68,10 +68,47 @@ function compileMarkdown(tokens: Token[]): string {
   return marked.parser(tokens);
 }
 
+interface ImageRule {
+  readonly pattern: RegExp;
+  readonly replacement: string;
+}
+
+const imageRules: readonly ImageRule[] = [
+  {
+    pattern: /^(\/latest\/images\/org\.swift\.tspl\/[^?#]+\.png)$/,
+    replacement: 'https://docs.swift.org$1',
+  },
+];
+
+const imagePlaceholderClass = 'markdown-image-placeholder';
+const imagePlaceholderSelector = `span.${imagePlaceholderClass}`;
+
+function isAbsoluteHttpUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value) && URL.canParse(value);
+}
+
+/** 尝试补全相对图片地址，按配置顺序采用第一个有效结果。 */
+export function resolveMarkdownImageUrl(
+  src: string,
+  rules: readonly ImageRule[] = imageRules,
+): string | undefined {
+  const address = src.trim();
+  if (isAbsoluteHttpUrl(address)) return address;
+  if (!address || /^[a-z][a-z\d+.-]*:/i.test(address)) return undefined;
+
+  for (const { pattern, replacement } of rules) {
+    // 每次使用独立的正则，避免 g 或 y 标志在多张图片之间共享 lastIndex。
+    const candidate = address.replace(new RegExp(pattern), replacement);
+    if (isAbsoluteHttpUrl(candidate)) return candidate;
+  }
+
+  return undefined;
+}
+
 /**
  * 使用 Markdown 专用安全策略净化编译后的 HTML。
  *
- * 链接标签会移除而文字保留；仅保留绝对 http(s) 图片地址。
+ * 链接标签会移除而文字保留；图片地址补全失败时保留可见占位。
  */
 export function sanitizeMarkdownHtml(html: string): string {
   // 使用 Markdown 专用标签/属性白名单，保留标题、列表、表格、引用、代码、
@@ -139,19 +176,18 @@ export function sanitizeMarkdownHtml(html: string): string {
     });
   });
 
-  // 对净化结果二次检查图片地址：仅保留绝对 http: / https: 的 img.src；
-  // 相对、本地、data:、javascript: 等图片会整体移除。
-  document.querySelectorAll('img').forEach((image: any) => {
-    const src = image.getAttribute('src') || '';
-
-    try {
-      const url = new URL(src);
-      if (!['http:', 'https:'].includes(url.protocol)) {
-        image.remove();
-      }
-    } catch {
-      image.remove();
+  document.body.querySelectorAll('img').forEach((image) => {
+    const src = resolveMarkdownImageUrl(image.getAttribute('src') ?? '');
+    if (src) {
+      image.setAttribute('src', src);
+      return;
     }
+
+    const placeholder = document.createElement('span');
+    const alt = image.getAttribute('alt')?.trim();
+    placeholder.className = imagePlaceholderClass;
+    placeholder.textContent = alt ? `🖼 图片地址无法解析（${alt}）` : '🖼 图片地址无法解析';
+    image.replaceWith(placeholder);
   });
 
   return document.body.innerHTML;
@@ -167,7 +203,7 @@ type HtmlElement = HTMLClasses.HTMLElement;
 function createEntry(block: HtmlElement, depth: number): AISummary | undefined {
   const entry = block.cloneNode(true) as HtmlElement;
   // 列表项只取自身文字，子列表单独生成条目。
-  entry.querySelectorAll('ul, ol, pre, table').forEach((element) => element.remove());
+  entry.querySelectorAll(`ul, ol, pre, table, ${imagePlaceholderSelector}`).forEach((element) => element.remove());
   entry.querySelectorAll('br').forEach((element) => element.replaceWith(' '));
   const summary = entry.textContent?.replace(/\s+/g, ' ').trim();
   const anchor = Array.from(entry.querySelectorAll('span.sentence[id]')).find(
@@ -202,7 +238,9 @@ export function extractMarkdownSummary(html: string): AISummaryResponse {
     if (block.matches(headingSelector)) {
       const level = Number(block.tagName.slice(1));
       if (summaryLevel !== undefined && level <= summaryLevel) summaryLevel = undefined;
-      if (summaryHeading.test(block.textContent?.trim() ?? '')) {
+      const heading = block.cloneNode(true) as HtmlElement;
+      heading.querySelectorAll(imagePlaceholderSelector).forEach((element) => element.remove());
+      if (summaryHeading.test(heading.textContent?.trim() ?? '')) {
         summaryLevel = level;
         continue;
       }
@@ -248,7 +286,7 @@ export function splitMarkdownSentences(html: string, textReplacements: readonly 
   const readableBlockSelector = 'p, h1, h2, h3, h4, h5, h6, li, blockquote';
   // 跳过 pre 代码块、表格及单元格、图片、已有 .sentence。
   // 内联 code 已在净化阶段移除，其文字由共享分句规则正常处理。
-  const excludedSelector = 'pre, table, thead, tbody, tr, td, th, img, .sentence';
+  const excludedSelector = `pre, table, thead, tbody, tr, td, th, img, .sentence, ${imagePlaceholderSelector}`;
 
   document.body.querySelectorAll(readableBlockSelector).forEach((block: any) => {
     const textNodes: any[] = [];
