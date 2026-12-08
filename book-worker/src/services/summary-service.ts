@@ -2,11 +2,38 @@ import { generateSummary, toCompactText, type AISummary } from "../utils/summary
 import { getGeminiKeys } from "./base-service";
 
 type SummaryTargetType = 'article' | 'book';
+type SummaryEnv = Env & { BOOK_AI_URL?: string };
+
+async function requestBookAISummary(baseUrl: string, title: string, content: string): Promise<string> {
+  console.log("[Worker] Requesting book-ai summary.");
+  const response = await fetch(new URL("/summarize", baseUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, content: toCompactText(content) }),
+    // Allow time for book-ai's 180-second Codex run and HTTP response.
+    signal: AbortSignal.timeout(190_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`book-ai summary request failed (HTTP ${response.status}).`);
+  }
+
+  const result = await response.json<{ summaries?: unknown } | null>();
+  if (!Array.isArray(result?.summaries)) {
+    throw new Error("book-ai returned an invalid summary response.");
+  }
+
+  return JSON.stringify(result);
+}
 
 /**
  * 调用 AI 摘要模型，将已清洗正文转换为结构化摘要 JSON。
  */
-async function runAISummary(env: Env, title: string, content: string): Promise<string | null> {
+async function runAISummary(env: SummaryEnv, title: string, content: string): Promise<string | null> {
+  if (env.BOOK_AI_URL) {
+    return requestBookAISummary(env.BOOK_AI_URL, title, content);
+  }
+
   const isDev = (env as any).NODE_ENV === 'development';
 
   // 开发环境下强行跳过 AI，返回 Mock 数据以填充哨兵文件

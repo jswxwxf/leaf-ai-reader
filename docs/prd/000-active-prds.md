@@ -28,5 +28,6 @@
 - [ ] **PRD-024: Markdown 结构化摘要** ([024-markdown-structural-summary.md](./024-markdown-structural-summary.md)) — 已实现，待浏览器验收
 - [x] **PRD-025: Markdown 图片地址推断与占位** ([025-markdown-image-resolution.md](./025-markdown-image-resolution.md)) — 已实现，Worker 回归验收通过
 - [ ] **PRD-026: AI 地图示意图片** ([026-ai-map-image.md](./026-ai-map-image.md)) — 待实现
+- [ ] **PRD-027: 本地 Codex 摘要** ([027-local-codex-summary.md](./027-local-codex-summary.md)) — 首版已实现，待真实 Codex 端到端验收
 ---
 *注：本文件由 Agent 动态维护，详细任务请点击 PRD 查看。*
