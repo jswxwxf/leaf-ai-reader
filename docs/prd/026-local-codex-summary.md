@@ -22,6 +22,8 @@
 
 本机在 `book-ai/` 执行 `npm run dev`，在 `book-worker/` 执行 `npm run dev -- --local`。Wrangler 的 `--local` 禁用 Cloudflare 远程绑定连接，Worker 仍可请求本机服务和抓取网页。线上保留原有部署配置。
 
+`book-ai` 启动时会加载自己的 `book-ai/.env`（可选）。修改其中的 `BOOK_AI_MODEL` 后重启服务即可切换模型。启动环境中已有的同名变量优先。
+
 ## 服务接口与实现
 
 - `book-ai` 使用 Hono 和 TypeScript，仅监听 `127.0.0.1:3001`。 `GET /` 返回 `{"status":"ok"}`。

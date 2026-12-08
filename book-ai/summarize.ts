@@ -58,6 +58,8 @@ function runCodex(request: SummaryRequest): Promise<string> {
         reject(new SummaryError("Codex summary request timed out.", 504));
       } else if (/\b(?:401|unauthorized|not logged in|login required)\b/i.test(stderr)) {
         reject(new SummaryError("Codex CLI authentication failed. Run codex login.", 503));
+      } else if (/\b(?:model_not_found|model_not_in_accessible_catalog)\b/.test(stderr)) {
+        reject(new SummaryError("The configured BOOK_AI_MODEL is unavailable for the current Codex login.", 503));
       } else {
         console.warn("[book-ai] Codex exited with code", error.code);
         reject(new SummaryError("Codex could not generate a summary.", 502));
