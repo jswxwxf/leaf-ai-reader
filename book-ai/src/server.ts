@@ -3,7 +3,7 @@ import { serve } from "@hono/node-server";
 import { config } from "dotenv";
 import { app } from "./app.ts";
 
-config({ path: fileURLToPath(new URL(".env", import.meta.url)), quiet: true });
+config({ path: fileURLToPath(new URL("../.env", import.meta.url)), quiet: true });
 
 const host = "127.0.0.1";
 const port = 3001;

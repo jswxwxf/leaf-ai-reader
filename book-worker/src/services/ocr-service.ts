@@ -1,6 +1,8 @@
 import { splitSentences } from "../utils/sentence";
 import { getGeminiKeys } from "./base-service";
 
+type OCREnv = Env & { BOOK_AI_URL?: string };
+
 interface OCRParams {
   bookId?: string;
   path?: string;
@@ -77,15 +79,38 @@ async function callGeminiOCR(apiKey: string, base64Image: string) {
   return data.candidates?.[0]?.content?.parts?.[0]?.text;
 }
 
+async function callBookAIOCR(baseUrl: string, image: Uint8Array<ArrayBuffer>): Promise<string> {
+  const response = await fetch(new URL("/ocr", baseUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream" },
+    body: image,
+    signal: AbortSignal.timeout(190_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`book-ai OCR request failed (HTTP ${response.status}).`);
+  }
+
+  const result = await response.json<{ text?: unknown } | null>();
+  if (typeof result?.text !== "string") {
+    throw new Error("book-ai returned an invalid OCR response.");
+  }
+
+  return result.text.trim();
+}
+
 /**
  * 图片 OCR 文字提取 (PRD-015)
  * 支持书籍内部资源 (R2) 和文章外部资源 (URL)
  */
-export async function processOCR(env: Env, userId: string, params: OCRParams) {
-  console.log(`[Worker] Starting Gemini OCR task:`, params);
-
+export async function processOCR(env: OCREnv, userId: string, params: OCRParams) {
   try {
     const uint8Array = await loadImageBytes(env, userId, params);
+    if (env.BOOK_AI_URL) {
+      const description = await callBookAIOCR(env.BOOK_AI_URL, uint8Array);
+      return { description, sentences: splitSentences(description) };
+    }
+
     const base64Image = encodeBase64(uint8Array);
     const geminiKeys = getGeminiKeys(env);
 
