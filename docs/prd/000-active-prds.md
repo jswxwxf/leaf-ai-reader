@@ -1,6 +1,6 @@
 # 📈 项目活跃需求与进度 (Active PRDs)
 
-本项目采用“需求驱动开发”模式。下表是当前正在进行的特性：
+本项目采用“需求驱动开发”模式。以下列出各项需求及其完成情况：
 
 - [x] **PRD-001: Logto 极简集成** ([001-logto-auth.md](./001-logto-auth.md))
 - [x] **PRD-002: 上传及管理图书** ([002-book-upload.md](./002-book-upload.md)) — 已支持 Modal 上传、R2 存储及删除管理
@@ -19,15 +19,14 @@
 - [x] **PRD-015: 图片文本 OCR 提取** ([015-image-ocr-extraction.md](./015-image-ocr-extraction.md)) — 已完成
 - [x] **PRD-016: 粘贴文本创建文章支持** ([016-article-text-upload.md](./016-article-text-upload.md)) — 已完成
 - [x] **PRD-017: 通用 SpeechBox 组件** ([017-generic-speech-box.md](./017-generic-speech-box.md)) — 已完成首版
-- [ ] **PRD-018: Markdown 前缀文章导入** ([018-markdown-article-import.md](./018-markdown-article-import.md)) — 待实现
-- [ ] **PRD-019: 粘贴图片创建文章 MVP** ([019-article-image-ocr-upload.md](./019-article-image-ocr-upload.md)) — 待实现
-- [ ] **PRD-020: 自定义总结管理** ([020-custom-summary-management.md](./020-custom-summary-management.md)) — 待规划
-- [ ] **PRD-021: Demo 用户资源限制与功能隔离** ([021-demo-user-resource-guard.md](./021-demo-user-resource-guard.md)) — 待实现
+- [x] **PRD-018: Markdown 前缀文章导入** ([018-markdown-article-import.md](./018-markdown-article-import.md)) — 已完成
+- [x] **PRD-019: 粘贴图片创建文章 MVP** ([019-article-image-ocr-upload.md](./019-article-image-ocr-upload.md)) — 已完成
+- [x] **PRD-020: 自定义总结管理** ([020-custom-summary-management.md](./020-custom-summary-management.md)) — 已完成
+- [x] **PRD-021: Demo 用户资源限制与功能隔离** ([021-demo-user-resource-guard.md](./021-demo-user-resource-guard.md)) — 已完成
 - [x] **PRD-022: EPUB 句子级续读与句子定位** ([022-epub-summary-bookmark.md](./022-epub-summary-bookmark.md)) — 已完成
 - [x] **PRD-023: 英文语音朗读** ([023-english-tts.md](./023-english-tts.md)) — 已完成首版
-- [ ] **PRD-024: Markdown 结构化摘要** ([024-markdown-structural-summary.md](./024-markdown-structural-summary.md)) — 已实现，待浏览器验收
+- [x] **PRD-024: Markdown 结构化摘要** ([024-markdown-structural-summary.md](./024-markdown-structural-summary.md)) — 已完成
 - [x] **PRD-025: Markdown 图片地址推断与占位** ([025-markdown-image-resolution.md](./025-markdown-image-resolution.md)) — 已实现，Worker 回归验收通过
-- [ ] **PRD-026: AI 地图示意图片** ([026-ai-map-image.md](./026-ai-map-image.md)) — 待实现
-- [ ] **PRD-027: 本地 Codex 摘要** ([027-local-codex-summary.md](./027-local-codex-summary.md)) — 首版已实现，待真实 Codex 端到端验收
+- [x] **PRD-026: 本地 Codex 摘要** ([026-local-codex-summary.md](./026-local-codex-summary.md)) — 已完成
 ---
 *注：本文件由 Agent 动态维护，详细任务请点击 PRD 查看。*
