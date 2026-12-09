@@ -181,7 +181,7 @@ export function MobileChaptersDrawer() {
   );
 
   return (
-    <div className={`fixed inset-0 z-100 lg:hidden transition-all duration-300 ${isChaptersOpen ? "visible" : "invisible pointer-events-none"}`}>
+    <div className={`fixed inset-0 z-100 @min-[680px]/reader:hidden transition-all duration-300 ${isChaptersOpen ? "visible" : "invisible pointer-events-none"}`}>
       {/* 遮罩层 */}
       <div
         className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${isChaptersOpen ? "opacity-100" : "opacity-0"}`}

@@ -81,18 +81,18 @@ export async function Reader({ isPopup = true, article_id, book_id, path, speech
 			<Helper />
 			<Shortcuts />
 			<SpeechInitializer />
-			<div className="flex flex-col h-dvh bg-base-100 text-base-content overflow-hidden relative pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
+			<div className="@container/reader flex flex-col h-dvh bg-base-100 text-base-content overflow-hidden relative pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
 				<Header isPopup={isPopup} />
 
-				{/* 中间主要区域：小屏上下排，compact 起正文和摘要两栏，lg 起增加章节栏 */}
+				{/* 中间主要区域：小屏上下排，compact 起正文和摘要两栏，阅读器宽度达到 680px 时增加章节栏 */}
 				<main className="flex flex-col compact:flex-row flex-1 overflow-hidden">
 					{/* 摘要区域：小屏在顶部横向滚动，compact 起固定为右侧栏 */}
 					{access.canUseSummary && <Summary />}
 
-					{/* 章节+正文容器：compact 起排在摘要左侧；章节目录只在 lg 起作为常驻侧栏显示 */}
+					{/* 章节+正文容器：compact 起排在摘要左侧；章节目录只在 阅读器宽度达到 680px 时作为常驻侧栏显示 */}
 					<div className="flex flex-1 flex-row overflow-hidden compact:order-first">
 						{isBookMode && (
-							<aside className="w-64 hidden lg:flex flex-col h-full flex-none">
+							<aside className="hidden w-40 @min-[680px]/reader:flex lg:w-48 xl:w-64 flex-col h-full flex-none">
 								<ChaptersWrapper />
 							</aside>
 						)}
@@ -100,7 +100,7 @@ export async function Reader({ isPopup = true, article_id, book_id, path, speech
 					</div>
 				</main>
 
-				{/* lg 以下使用抽屉目录，避免中等屏竖屏被章节栏挤占 */}
+				{/* 阅读器窄于 680px 时使用抽屉目录，避免中等屏竖屏被章节栏挤占 */}
 				{isBookMode && <MobileChaptersDrawer />}
 
 				<Footer />
