@@ -27,16 +27,27 @@ start_sId 请填入原文标记中的句子 ID，例如 s-1，不含方括号。
 
 function runCodex(request: SummaryRequest): Promise<string> {
   const model = process.env.BOOK_AI_MODEL || "gpt-5.6-luna";
+  if (!/^[a-zA-Z0-9._:/-]+$/.test(model)) {
+    throw new SummaryError("BOOK_AI_MODEL contains unsupported characters.", 503);
+  }
+  const args = [
+    "exec",
+    "--ignore-user-config",
+    "--ephemeral",
+    "--sandbox", "read-only",
+    "--skip-git-repo-check",
+    "--model", model,
+    "-",
+  ];
+  // npm and Volta expose codex.cmd on Windows; batch launchers need cmd.exe.
+  // Keep document text on stdin so shell metacharacters cannot become commands.
+  const executable = process.platform === "win32" ? "cmd.exe" : "codex";
+  const executableArgs = process.platform === "win32"
+    ? ["/d", "/s", "/c", `codex ${args.join(" ")}`]
+    : args;
   return new Promise((resolve, reject) => {
-    const child = execFile("codex", [
-      "exec",
-      "--ignore-user-config",
-      "--ephemeral",
-      "--sandbox", "read-only",
-      "--skip-git-repo-check",
-      "--model", model,
-      prompt,
-    ], { cwd: tmpdir(), timeout: 180_000, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
+    const child = execFile(executable, executableArgs,
+      { cwd: tmpdir(), timeout: 180_000, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
       if (!error) {
         resolve(stdout);
       } else if (error.code === "ENOENT") {
@@ -57,7 +68,7 @@ function runCodex(request: SummaryRequest): Promise<string> {
     child.stdin?.on("error", (error: NodeJS.ErrnoException) => {
       if (error.code !== "EPIPE") reject(error);
     });
-    child.stdin?.end(JSON.stringify(request));
+    child.stdin?.end(`${prompt}\n\n${JSON.stringify(request)}`);
   });
 }
 
